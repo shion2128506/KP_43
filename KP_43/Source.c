@@ -38,7 +38,7 @@ int  addEvent(Event* arr, int* n, int capacity, const Event* ev, Stats* st);
 void printStats(const Stats* st);
 void outputEvents(Event* arr, int n);
 int  findMinMain(const Event* arr, int n);
-
+void sortByMainDesc(Event* arr, int n);
 
 int main() 
 {
@@ -125,7 +125,16 @@ int main()
         }
         case 6:
         {
-            printf("Пункт 6 \n");
+            if (n == 0) 
+            {
+                printf("Нет данных. Сначала введите записи (пункт 1) или считайте из файла (пункт 4).\n");
+            }
+            else 
+            {
+                sortByMainDesc(cache, n);
+                printf("Отсортировано по hits (по убыванию).\n");
+                outputEvents(cache, n);
+            }
             break;
         }
         case 7:
@@ -274,4 +283,20 @@ int findMinMain(const Event* arr, int n)
         if (arr[i].hits < arr[idx].hits) idx = i;
     }
     return idx;
+}
+
+void sortByMainDesc(Event* arr, int n) 
+{
+    if (arr == NULL || n <= 1) return;
+    for (int i = 1; i < n; i++) 
+    {
+        Event key = arr[i];
+        int j = i - 1;
+        while (j >= 0 && arr[j].hits < key.hits) 
+        {
+            arr[j + 1] = arr[j];
+            j--;
+        }
+        arr[j + 1] = key;
+    }
 }
