@@ -13,7 +13,8 @@
 
 // СТРУКТУРЫ
 
-typedef struct {
+typedef struct 
+{
     int  h;
     int  m;
     char node[MAX_NODE_LEN];
@@ -21,7 +22,8 @@ typedef struct {
     int  misses;
 } Event;
 
-typedef struct {
+typedef struct 
+{
     int received;
     int dropped;
     int added;
@@ -31,10 +33,11 @@ typedef struct {
 
 int  parseEvent(const char* line, Event* ev);
 void inputEventsManually(Event* arr, int* n, int capacity, Stats* st);
-
+int  isDuplicate(const Event* a, const Event* b);
 int  addEvent(Event* arr, int* n, int capacity, const Event* ev, Stats* st);
 void printStats(const Stats* st);
 void outputEvents(Event* arr, int n);
+int  findMinMain(const Event* arr, int n);
 
 
 int main() 
@@ -93,7 +96,21 @@ int main()
         }
         case 3:
         {
-            printf("Пункт 3 \n");
+            if (n == 0) 
+            {
+                printf("Нет данных. Сначала введите записи (пункт 1) или считайте из файла (пункт 4).\n");
+            }
+            else 
+            {
+                int idx = findMinMain(cache, n);
+                if (idx >= 0) 
+                {
+                    printf("\nЗапись с минимальным основным показателем (hits):\n");
+                    printf("  %02d:%02d %s hits=%d misses=%d\n",
+                        cache[idx].h, cache[idx].m, cache[idx].node,
+                        cache[idx].hits, cache[idx].misses);
+                }
+            }
             break;
         }
         case 4:
@@ -198,7 +215,14 @@ int addEvent(Event* arr, int* n, int capacity, const Event* ev, Stats* st)
     if (arr == NULL || n == NULL || ev == NULL || st == NULL) return 0;
 
     st->received++;
-
+    for (int i = 0; i < *n; i++) 
+    {
+        if (isDuplicate(&arr[i], ev)) 
+        {
+            st->dropped++;
+            return 0;
+        }
+    }
     if (*n >= capacity) return 0;
 
     arr[*n] = *ev;
@@ -229,4 +253,25 @@ void outputEvents(Event* arr, int n)
             i + 1, arr[i].h, arr[i].m, arr[i].node,
             arr[i].hits, arr[i].misses);
     }
+}
+
+int isDuplicate(const Event* a, const Event* b) 
+{
+    if (a == NULL || b == NULL) return 0;
+    if (strcmp(a->node, b->node) != 0) return 0;
+    if (a->hits != b->hits) return 0;
+    int diff = a->misses - b->misses;
+    if (diff < 0) diff = -diff;
+    return diff <= 1;
+}
+
+int findMinMain(const Event* arr, int n) 
+{
+    if (arr == NULL || n <= 0) return -1;
+    int idx = 0;
+    for (int i = 1; i < n; i++) 
+    {
+        if (arr[i].hits < arr[idx].hits) idx = i;
+    }
+    return idx;
 }
