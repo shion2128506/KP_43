@@ -39,6 +39,8 @@ void printStats(const Stats* st);
 void outputEvents(Event* arr, int n);
 int  findMinMain(const Event* arr, int n);
 void sortByMainDesc(Event* arr, int n);
+int  writeEventsToFile(Event* arr, int n, Stats* st);
+int  readEventsFromFile(Event* arr, int capacity, Stats* st);
 
 int main() 
 {
@@ -115,12 +117,27 @@ int main()
         }
         case 4:
         {
-            printf("Пункт 4 \n");
+            int loaded = readEventsFromFile(cache, CAPACITY, &st);
+            if (loaded > 0) 
+            {
+                n = loaded;
+                printf("Успешно считаны данные о %d записях из файла.\n", loaded);
+            }
+            else 
+            {
+                printf("Не удалось считать данные из файла.\n");
+            }
             break;
         }
         case 5:
         {
-            printf("Пункт 5 \n");
+            if (n == 0) 
+            {
+                printf("Нет данных. Сначала введите записи (пункт 1) или считайте из файла (пункт 4).\n");
+                break;
+            }
+            sortByMainDesc(cache, n);
+            writeEventsToFile(cache, n, &st);
             break;
         }
         case 6:
@@ -299,4 +316,53 @@ void sortByMainDesc(Event* arr, int n)
         }
         arr[j + 1] = key;
     }
+}
+
+int writeEventsToFile(Event* arr, int n, Stats* st) 
+{
+    FILE* file = fopen("dns_cache.txt", "w");
+    if (file == NULL) 
+    {
+        printf("Ошибка открытия файла для записи.\n");
+        return 0;
+    }
+
+    for (int i = 0; i < n; i++) 
+    {
+        fprintf(file, "%02d:%02d %s %d %d\n",
+            arr[i].h, arr[i].m, arr[i].node,
+            arr[i].hits, arr[i].misses);
+    }
+    fclose(file);
+
+    if (st != NULL) st->added = n;
+    printf("Информация успешно записана в файл 'dns_cache.txt'.\n");
+    return 1;
+}
+
+int readEventsFromFile(Event* arr, int capacity, Stats* st) 
+{
+    FILE* file = fopen("dns_cache.txt", "r");
+    if (file == NULL) 
+    {
+        printf("Ошибка открытия файла для чтения.\n");
+        return 0;
+    }
+
+    char line[MAX_LINE_LEN];
+    int loaded = 0;
+
+    while (fgets(line, sizeof(line), file)) 
+    {
+        if (line[0] == '\n' || line[0] == '\0') continue;
+        Event ev;
+        if (!parseEvent(line, &ev)) continue;
+        if (addEvent(arr, &loaded, capacity, &ev, st)) 
+        {
+           
+        }
+    }
+
+    fclose(file);
+    return loaded;
 }
