@@ -30,7 +30,7 @@ typedef struct
 } Stats;
 
 // ОБЪЯВЛЕНИЯ ФУНКЦИЙ
-
+int  shouldArchive(int count, int capacity, int minutes);
 int  parseEvent(const char* line, Event* ev);
 void inputEventsManually(Event* arr, int* n, int capacity, Stats* st);
 int  isDuplicate(const Event* a, const Event* b);
@@ -50,6 +50,7 @@ int main()
     int n = 0;
     Event cache[CAPACITY];
     Stats st = { 0, 0, 0 };
+    time_t t0 = time(NULL);
 
     char continued;
 
@@ -67,13 +68,17 @@ int main()
         printf("*************************************************\n");
 
         printf("Выберите действие: \n");
-        if (scanf("%d", &choice) != 1) 
+        if (scanf("%d", &choice) != 1)
         {
             int c;
             while ((c = getchar()) != '\n' && c != EOF);
             choice = -1;
         }
-        getchar();
+        else
+        {
+            int c;
+            while ((c = getchar()) != '\n' && c != EOF);
+        }
 
         switch (choice)
         {
@@ -165,17 +170,29 @@ int main()
             break;
         }
         }
+        if (choice == 7)
+            break;
 
         printf("\n");
         printf("\tПродолжить? (Да-введите любой символ, нет - n)\n");
         scanf("%c", &continued);
         printf("\n");
-        if (continued == getchar() == 'n')
+        if (continued == 'n' || continued == 'N')
         {
             printf("\n");
             puts("   *********************************************************");
             break;
         }
+    }
+    int minutes = (int)((time(NULL) - t0) / 60);
+    if (shouldArchive(n, CAPACITY, minutes)) 
+    {
+        sortByMainDesc(cache, n);
+        writeEventsToFile(cache, n, &st);
+    }
+    else 
+    {
+        printf("\nУсловия архивации не выполнены (нужно 2 из 3: 30 мин / 50 записей / 70%%).\n");
     }
 
     return 0;
@@ -230,7 +247,7 @@ void inputEventsManually(Event* arr, int* n, int capacity, Stats* st)
         }
         if (!addEvent(arr, n, capacity, &ev, st)) 
         {
-            printf("Запись не добавлена (места нет).\n");
+            printf("Запись не добавлена (дубликат или нет свободного места).\n");
         }
     }
     printf("Ввод завершён. Всего в кэше: %d\n", *n);
@@ -249,11 +266,14 @@ int addEvent(Event* arr, int* n, int capacity, const Event* ev, Stats* st)
             return 0;
         }
     }
-    if (*n >= capacity) return 0;
+    if (*n >= capacity) 
+    {
+        st->dropped++;
+        return 0;
+    }
 
     arr[*n] = *ev;
     (*n)++;
-    st->added++;
     return 1;
 }
 
@@ -286,7 +306,7 @@ int isDuplicate(const Event* a, const Event* b)
     if (a == NULL || b == NULL) return 0;
     if (strcmp(a->node, b->node) != 0) return 0;
     if (a->hits != b->hits) return 0;
-    int diff = a->misses - b->misses;
+    long long diff = (long long)a->misses - b->misses;
     if (diff < 0) diff = -diff;
     return diff <= 1;
 }
@@ -335,7 +355,8 @@ int writeEventsToFile(Event* arr, int n, Stats* st)
     }
     fclose(file);
 
-    if (st != NULL) st->added = n;
+    if (st != NULL)
+        st->added = n;
     printf("Информация успешно записана в файл 'dns_cache.txt'.\n");
     return 1;
 }
@@ -365,4 +386,12 @@ int readEventsFromFile(Event* arr, int capacity, Stats* st)
 
     fclose(file);
     return loaded;
+}
+
+int shouldArchive(int count, int capacity, int minutes) 
+{
+    int c1 = (minutes >= 30);
+    int c2 = (count >= 50);
+    int c3 = (capacity > 0 && (double)count / capacity >= 0.70);
+    return (c1 + c2 + c3) >= 2;
 }
