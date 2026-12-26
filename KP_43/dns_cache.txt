@@ -1,0 +1,5 @@
+12:34 github.com 15 4
+12:30 google.com 10 2
+12:32 vk.com 8 3
+12:31 yandex.ru 5 1
+12:33 mail.ru 3 0
